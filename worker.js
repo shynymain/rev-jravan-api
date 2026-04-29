@@ -1,60 +1,58 @@
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
-};
-function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json;charset=utf-8",...cors}})}
-
-const HISTORY_G1_2025_EXCEPT_2YO = [
-  { race:{date:"2025/2/23",place:"東京",raceNo:"11",raceName:"フェブラリーステークス",grade:"G1",surface:"ダート",age:"4歳以上",distance:"1600m",headcount:""}, horses:[] },
-  { race:{date:"2025/3/30",place:"中京",raceNo:"11",raceName:"高松宮記念",grade:"G1",surface:"芝",age:"4歳以上",distance:"1200m",headcount:""}, horses:[] },
-  { race:{date:"2025/4/6",place:"阪神",raceNo:"11",raceName:"大阪杯",grade:"G1",surface:"芝",age:"4歳以上",distance:"2000m",headcount:""}, horses:[] },
-  { race:{date:"2025/4/13",place:"阪神",raceNo:"11",raceName:"桜花賞",grade:"G1",surface:"芝",age:"3歳牝",distance:"1600m",headcount:""}, horses:[] },
-  { race:{date:"2025/4/20",place:"中山",raceNo:"11",raceName:"皐月賞",grade:"G1",surface:"芝",age:"3歳牡牝",distance:"2000m",headcount:""}, horses:[] },
-  { race:{date:"2025/5/4",place:"京都",raceNo:"11",raceName:"天皇賞（春）",grade:"G1",surface:"芝",age:"4歳以上",distance:"3200m",headcount:""}, horses:[] },
-  { race:{date:"2025/5/11",place:"東京",raceNo:"11",raceName:"NHKマイルカップ",grade:"G1",surface:"芝",age:"3歳牡牝",distance:"1600m",headcount:""}, horses:[] },
-  { race:{date:"2025/5/18",place:"東京",raceNo:"11",raceName:"ヴィクトリアマイル",grade:"G1",surface:"芝",age:"4歳以上牝",distance:"1600m",headcount:""}, horses:[] },
-  { race:{date:"2025/5/25",place:"東京",raceNo:"11",raceName:"オークス",grade:"G1",surface:"芝",age:"3歳牝",distance:"2400m",headcount:""}, horses:[] },
-  { race:{date:"2025/6/1",place:"東京",raceNo:"11",raceName:"日本ダービー",grade:"G1",surface:"芝",age:"3歳牡牝",distance:"2400m",headcount:""}, horses:[] },
-  { race:{date:"2025/6/8",place:"東京",raceNo:"11",raceName:"安田記念",grade:"G1",surface:"芝",age:"3歳以上",distance:"1600m",headcount:""}, horses:[] }
-];
-const GRADED_2026_DONE = [
-  { race:{date:"2026/1/5",place:"中山",raceNo:"11",raceName:"中山金杯",grade:"G3",surface:"芝",age:"4歳以上",distance:"2000m",headcount:""}, horses:[] },
-  { race:{date:"2026/1/5",place:"京都",raceNo:"11",raceName:"京都金杯",grade:"G3",surface:"芝",age:"4歳以上",distance:"1600m",headcount:""}, horses:[] }
-];
+const CENTRAL_PLACES = ["東京","中山","京都","阪神","中京","新潟","福島","小倉","札幌","函館"];
 const UPCOMING_DAYS = [
-  {date:"2026/5/2",places:["東京","京都","新潟"]},
-  {date:"2026/5/3",places:["東京","京都","新潟"]},
-  {date:"2026/5/9",places:["東京","京都","新潟"]},
-  {date:"2026/5/10",places:["東京","京都","新潟"]}
+  {date:"2026/5/2", places:["東京","京都","新潟"]},
+  {date:"2026/5/3", places:["東京","京都","新潟"]},
+  {date:"2026/5/9", places:["東京","京都","新潟"]},
+  {date:"2026/5/10", places:["東京","京都","新潟"]}
 ];
-function makeEmptyDayRaces(day){
-  const out=[]; for(const place of day.places){ for(let i=1;i<=12;i++){ out.push({race:{date:day.date,place,raceNo:String(i),raceName:`${i}R`,grade:"",condition:"",surface:"",age:"",distance:"",headcount:""},horses:[]}); }} return out;
-}
-const SAMPLE_RACES = [
-  { race:{date:"2026/4/25",place:"東京",raceNo:"8",raceName:"4歳以上2勝クラス",grade:"2勝",condition:"定量",surface:"芝",age:"4歳以上",distance:"1600m",headcount:"4"}, horses:[
-    {frame:"1",no:"1",name:"アセンブリールーム",last1:"5",last2:"4",last3:"1",odds:"2.0"},
-    {frame:"2",no:"2",name:"チャイボーグ",last1:"9",last2:"1",last3:"4",odds:"150.9"},
-    {frame:"3",no:"3",name:"スタニングビュー",last1:"1",last2:"5",last3:"9",odds:"40.5"},
-    {frame:"4",no:"4",name:"トロピカルティー",last1:"1",last2:"4",last3:"6",odds:"6.5"}
-  ]}
-];
-function allRaces(){ return [...SAMPLE_RACES, ...UPCOMING_DAYS.flatMap(makeEmptyDayRaces), ...HISTORY_G1_2025_EXCEPT_2YO, ...GRADED_2026_DONE]; }
-function filterRaces(races,url){
-  const date=url.searchParams.get("date"); const place=url.searchParams.get("place"); const raceNo=url.searchParams.get("raceNo"); const from=url.searchParams.get("from");
-  let out=[...races]; if(from==="today") out=UPCOMING_DAYS.flatMap(makeEmptyDayRaces);
-  if(date) out=out.filter(r=>r.race.date===date||r.race.date.replaceAll("/","-")===date);
-  if(place) out=out.filter(r=>r.race.place===place);
-  if(raceNo) out=out.filter(r=>r.race.raceNo===raceNo);
+function buildRaceFrames(){
+  const out=[];
+  for(const day of UPCOMING_DAYS){
+    for(const place of day.places){
+      for(let i=1;i<=12;i++){
+        out.push({race:{date:day.date,place,raceNo:String(i),raceName:`${i}R`,grade:"",condition:"",surface:"",age:"",distance:"",headcount:""},horses:[]});
+      }
+    }
+  }
   return out;
 }
-export default { async fetch(request){
-  if(request.method==="OPTIONS") return new Response(null,{headers:cors});
-  const url=new URL(request.url); const path=url.pathname;
-  if(path==="/"||path==="/api/health") return json({ok:true,name:"rev-full-auto-idle-worker",time:new Date().toISOString()});
-  if(path==="/api/history/g1-2025") return json({ok:true,category:"2025 G1 excluding 2yo",count:HISTORY_G1_2025_EXCEPT_2YO.length,races:HISTORY_G1_2025_EXCEPT_2YO});
-  if(path==="/api/history/graded-2026-done") return json({ok:true,category:"2026 graded done scaffold",count:GRADED_2026_DONE.length,races:GRADED_2026_DONE});
-  if(path==="/api/schedule/upcoming") return json({ok:true,days:UPCOMING_DAYS});
-  if(path==="/api/jravan/import") { const races=filterRaces(allRaces(),url); return json({ok:true,count:races.length,races}); }
-  return json({ok:false,error:"not found",paths:["/api/health","/api/jravan/import?from=today","/api/history/g1-2025","/api/history/graded-2026-done","/api/schedule/upcoming"]},404);
-}};
+const HISTORY_G1_2025 = [
+  "フェブラリーステークス","高松宮記念","大阪杯","桜花賞","皐月賞","天皇賞（春）","NHKマイルカップ","ヴィクトリアマイル","オークス","日本ダービー","安田記念","宝塚記念","スプリンターズステークス","秋華賞","菊花賞","天皇賞（秋）","エリザベス女王杯","マイルチャンピオンシップ","ジャパンカップ","チャンピオンズカップ","有馬記念"
+].map((name,i)=>({race:{date:"2025",place:"",raceNo:"",raceName:name,grade:"G1",note:"2歳G1除外"},horses:[]}));
+const GRADED_2026_DONE = [
+  {race:{date:"2026",place:"",raceNo:"",raceName:"2026実施済み重賞DBはここへ追記",grade:"G1/G2/G3"},horses:[]}
+];
+const ALL_RACES = buildRaceFrames();
+function cors(res){
+  const h=new Headers(res.headers); h.set("Access-Control-Allow-Origin","*"); h.set("Access-Control-Allow-Methods","GET,POST,OPTIONS"); h.set("Access-Control-Allow-Headers","Content-Type"); return new Response(res.body,{status:res.status,headers:h});
+}
+function json(data,status=200){ return cors(Response.json(data,{status})); }
+function normDate(v=""){return String(v).replace(/-/g,"/").trim();}
+function filterRaces(request){
+  const url = new URL(request.url);
+  const date = normDate(url.searchParams.get("date")||"");
+  const place = (url.searchParams.get("place")||"").trim();
+  const raceNo = (url.searchParams.get("raceNo")||"").trim();
+  const from = (url.searchParams.get("from")||"").trim();
+  let races = [...ALL_RACES];
+  if(from === "today"){
+    // 雛形ではUPCOMING_DAYS全件を返す。実データ化後もこの入口を使用。
+    races = races;
+  }
+  if(date) races = races.filter(r => normDate(r.race.date) === date);
+  if(place) races = races.filter(r => r.race.place === place);
+  if(raceNo) races = races.filter(r => String(r.race.raceNo) === raceNo);
+  return races;
+}
+export default {
+  async fetch(request){
+    if(request.method === "OPTIONS") return cors(new Response(null,{status:204}));
+    const url = new URL(request.url); const path = url.pathname;
+    if(path === "/" || path === "/api/health") return json({ok:true,name:"rev-central-ocr-auto-worker",time:new Date().toISOString()});
+    if(path === "/api/history/g1-2025") return json({ok:true,count:HISTORY_G1_2025.length,races:HISTORY_G1_2025});
+    if(path === "/api/history/graded-2026-done") return json({ok:true,count:GRADED_2026_DONE.length,races:GRADED_2026_DONE});
+    if(path === "/api/schedule/upcoming") return json({ok:true,days:UPCOMING_DAYS,places:CENTRAL_PLACES});
+    if(path === "/api/jravan/import") { const races = filterRaces(request); return json({ok:true,count:races.length,races}); }
+    return json({ok:false,error:"not found",paths:["/api/health","/api/jravan/import?from=today","/api/history/g1-2025","/api/history/graded-2026-done","/api/schedule/upcoming"]},404);
+  }
+};
