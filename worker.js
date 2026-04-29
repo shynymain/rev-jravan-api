@@ -125,3 +125,4 @@ export default {
     return json({ ok: false, error: "not found", available: ["/api/health", "/api/history/g1-2025", "/api/history/graded-2026-done", "/api/schedule/upcoming", "/api/jravan/import"] }, 404);
   }
 };
+test.txt
